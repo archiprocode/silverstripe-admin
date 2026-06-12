@@ -3,6 +3,7 @@
 namespace SilverStripe\Admin;
 
 use SilverStripe\CMS\Controllers\CMSMain;
+use SilverStripe\Control\HTTPResponse;
 use SilverStripe\Forms\Form;
 use SilverStripe\Forms\GridField\GridFieldConfig;
 use SilverStripe\Forms\GridField\GridFieldImportButton;
@@ -86,6 +87,10 @@ class SecurityAdmin extends ModelAdmin implements PermissionProvider
      */
     public function ImportForm()
     {
+        // Limit import to admin since the import logic can affect assigned permissions
+        if (!Permission::check('ADMIN')) {
+            return false;
+        }
         $form = parent::ImportForm();
         if (!$form) {
             return $form;
@@ -111,6 +116,15 @@ class SecurityAdmin extends ModelAdmin implements PermissionProvider
             $form->Fields()->insertBefore('_CsvFile', LiteralField::create('ExtraInfo', $extraInfo));
         }
         return $form;
+    }
+
+    public function import(array $data, Form $form): HTTPResponse
+    {
+        // Limit import to admin since the import logic can affect assigned permissions
+        if (!Permission::check('ADMIN')) {
+            $this->httpError(403);
+        }
+        return parent::import($data, $form);
     }
 
     protected function getGridFieldConfig(): GridFieldConfig
